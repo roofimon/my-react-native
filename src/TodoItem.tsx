@@ -2,13 +2,21 @@
  * @format
  */
 
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import type { Todo } from './types';
 
 type Props = {
   todo: Todo;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onEdit: (id: string, title: string) => void;
 };
 
 function formatCreatedAt(timestamp: number): string {
@@ -20,7 +28,58 @@ function formatCreatedAt(timestamp: number): string {
   });
 }
 
-function TodoItem({ todo, onToggle, onDelete }: Props) {
+function TodoItem({ todo, onToggle, onDelete, onEdit }: Props) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(todo.title);
+
+  const startEditing = () => {
+    setDraft(todo.title);
+    setIsEditing(true);
+  };
+
+  const commitEdit = () => {
+    const title = draft.trim();
+    if (title) {
+      onEdit(todo.id, title);
+    }
+    setIsEditing(false);
+  };
+
+  const cancelEdit = () => {
+    setDraft(todo.title);
+    setIsEditing(false);
+  };
+
+  if (isEditing) {
+    return (
+      <View style={styles.row}>
+        <TextInput
+          style={styles.editInput}
+          value={draft}
+          onChangeText={setDraft}
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={commitEdit}
+          onBlur={commitEdit}
+        />
+        <TouchableOpacity
+          onPress={commitEdit}
+          accessibilityRole="button"
+          accessibilityLabel="Save title"
+          hitSlop={8}>
+          <Text style={styles.save}>✓</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={cancelEdit}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel editing"
+          hitSlop={8}>
+          <Text style={styles.cancel}>✕</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.row}>
       <TouchableOpacity
@@ -37,6 +96,13 @@ function TodoItem({ todo, onToggle, onDelete }: Props) {
           </Text>
           <Text style={styles.date}>{formatCreatedAt(todo.createdAt)}</Text>
         </View>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={startEditing}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${todo.title}`}
+        hitSlop={8}>
+        <Text style={styles.edit}>✎</Text>
       </TouchableOpacity>
       <TouchableOpacity
         onPress={() => onDelete(todo.id)}
@@ -96,6 +162,33 @@ const styles = StyleSheet.create({
   titleDone: {
     textDecorationLine: 'line-through',
     color: '#8A919E',
+  },
+  editInput: {
+    flex: 1,
+    fontSize: 16,
+    color: '#0A0B0D',
+    borderWidth: 1,
+    borderColor: '#0052FF',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginRight: 8,
+  },
+  edit: {
+    fontSize: 18,
+    color: '#0052FF',
+    paddingHorizontal: 8,
+  },
+  save: {
+    fontSize: 18,
+    color: '#0052FF',
+    paddingHorizontal: 8,
+    fontWeight: 'bold',
+  },
+  cancel: {
+    fontSize: 18,
+    color: '#8A919E',
+    paddingHorizontal: 8,
   },
   delete: {
     fontSize: 18,

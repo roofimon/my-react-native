@@ -47,6 +47,12 @@ function TodoApp() {
     setTodos(prev => prev.filter(todo => todo.id !== id));
   }, []);
 
+  const editTodo = useCallback((id: string, title: string) => {
+    setTodos(prev =>
+      prev.map(todo => (todo.id === id ? { ...todo, title } : todo)),
+    );
+  }, []);
+
   const remaining = useMemo(
     () => todos.filter(todo => !todo.completed).length,
     [todos],
@@ -84,7 +90,12 @@ function TodoApp() {
         data={todos}
         keyExtractor={item => item.id}
         renderItem={({ item }) => (
-          <TodoItem todo={item} onToggle={toggleTodo} onDelete={deleteTodo} />
+          <TodoItem
+            todo={item}
+            onToggle={toggleTodo}
+            onDelete={deleteTodo}
+            onEdit={editTodo}
+          />
         )}
         ListEmptyComponent={
           <Text style={styles.empty}>No todos yet. Add one above!</Text>

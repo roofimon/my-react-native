@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import type { GestureResponderHandlers } from 'react-native';
 import type { Todo } from './types';
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onEdit: (id: string, title: string) => void;
+  dragHandleProps?: GestureResponderHandlers;
 };
 
 function formatCreatedAt(timestamp: number): string {
@@ -28,7 +30,7 @@ function formatCreatedAt(timestamp: number): string {
   });
 }
 
-function TodoItem({ todo, onToggle, onDelete, onEdit }: Props) {
+function TodoItem({ todo, onToggle, onDelete, onEdit, dragHandleProps }: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(todo.title);
 
@@ -82,6 +84,15 @@ function TodoItem({ todo, onToggle, onDelete, onEdit }: Props) {
 
   return (
     <View style={styles.row}>
+      {dragHandleProps ? (
+        <View
+          {...dragHandleProps}
+          style={styles.handle}
+          accessibilityRole="adjustable"
+          accessibilityLabel={`Drag ${todo.title} to reorder`}>
+          <Text style={styles.handleIcon}>☰</Text>
+        </View>
+      ) : null}
       <TouchableOpacity
         style={styles.toggle}
         onPress={() => onToggle(todo.id)}
@@ -91,7 +102,9 @@ function TodoItem({ todo, onToggle, onDelete, onEdit }: Props) {
           {todo.completed ? <Text style={styles.checkmark}>✓</Text> : null}
         </View>
         <View style={styles.textColumn}>
-          <Text style={[styles.title, todo.completed && styles.titleDone]}>
+          <Text
+            style={[styles.title, todo.completed && styles.titleDone]}
+            numberOfLines={1}>
             {todo.title}
           </Text>
           <Text style={styles.date}>{formatCreatedAt(todo.createdAt)}</Text>
@@ -123,6 +136,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#EAEAEB',
+  },
+  handle: {
+    paddingRight: 12,
+    paddingVertical: 4,
+    justifyContent: 'center',
+  },
+  handleIcon: {
+    fontSize: 18,
+    color: '#8A919E',
   },
   toggle: {
     flex: 1,

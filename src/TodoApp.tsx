@@ -4,7 +4,6 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import {
-  FlatList,
   StyleSheet,
   Text,
   TextInput,
@@ -12,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import TodoItem from './TodoItem';
+import DraggableTodoList from './DraggableTodoList';
 import type { Todo } from './types';
 
 let nextId = 0;
@@ -53,6 +52,18 @@ function TodoApp() {
     );
   }, []);
 
+  const reorderTodo = useCallback((from: number, to: number) => {
+    setTodos(prev => {
+      if (from === to) {
+        return prev;
+      }
+      const next = prev.slice();
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  }, []);
+
   const remaining = useMemo(
     () => todos.filter(todo => !todo.completed).length,
     [todos],
@@ -86,22 +97,17 @@ function TodoApp() {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={todos}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <TodoItem
-            todo={item}
-            onToggle={toggleTodo}
-            onDelete={deleteTodo}
-            onEdit={editTodo}
-          />
-        )}
-        ListEmptyComponent={
-          <Text style={styles.empty}>No todos yet. Add one above!</Text>
-        }
-        keyboardShouldPersistTaps="handled"
-      />
+      {todos.length === 0 ? (
+        <Text style={styles.empty}>No todos yet. Add one above!</Text>
+      ) : (
+        <DraggableTodoList
+          todos={todos}
+          onReorder={reorderTodo}
+          onToggle={toggleTodo}
+          onDelete={deleteTodo}
+          onEdit={editTodo}
+        />
+      )}
     </View>
   );
 }

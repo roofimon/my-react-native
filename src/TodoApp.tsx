@@ -1,0 +1,152 @@
+/**
+ * @format
+ */
+
+import { useCallback, useMemo, useState } from 'react';
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import TodoItem from './TodoItem';
+import type { Todo } from './types';
+
+let nextId = 0;
+const makeId = () => `todo-${nextId++}`;
+
+function TodoApp() {
+  const insets = useSafeAreaInsets();
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [text, setText] = useState('');
+
+  const addTodo = useCallback(() => {
+    const title = text.trim();
+    if (!title) {
+      return;
+    }
+    setTodos(prev => [
+      { id: makeId(), title, completed: false, createdAt: Date.now() },
+      ...prev,
+    ]);
+    setText('');
+  }, [text]);
+
+  const toggleTodo = useCallback((id: string) => {
+    setTodos(prev =>
+      prev.map(todo =>
+        todo.id === id ? { ...todo, completed: !todo.completed } : todo,
+      ),
+    );
+  }, []);
+
+  const deleteTodo = useCallback((id: string) => {
+    setTodos(prev => prev.filter(todo => todo.id !== id));
+  }, []);
+
+  const remaining = useMemo(
+    () => todos.filter(todo => !todo.completed).length,
+    [todos],
+  );
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Text style={styles.heading}>Todos</Text>
+        <Text style={styles.subheading}>
+          {remaining} of {todos.length} remaining
+        </Text>
+      </View>
+
+      <View style={styles.inputRow}>
+        <TextInput
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          placeholder="What needs to be done?"
+          placeholderTextColor="#999"
+          returnKeyType="done"
+          onSubmitEditing={addTodo}
+        />
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={addTodo}
+          accessibilityRole="button"
+          accessibilityLabel="Add todo">
+          <Text style={styles.addButtonText}>Create</Text>
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={todos}
+        keyExtractor={item => item.id}
+        renderItem={({ item }) => (
+          <TodoItem todo={item} onToggle={toggleTodo} onDelete={deleteTodo} />
+        )}
+        ListEmptyComponent={
+          <Text style={styles.empty}>No todos yet. Add one above!</Text>
+        }
+        keyboardShouldPersistTaps="handled"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  heading: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#0A0B0D',
+  },
+  subheading: {
+    fontSize: 14,
+    color: '#5B616E',
+    marginTop: 4,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#DEDFE0',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: '#0A0B0D',
+    marginRight: 8,
+  },
+  addButton: {
+    backgroundColor: '#0052FF',
+    borderRadius: 8,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+  },
+  addButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  empty: {
+    textAlign: 'center',
+    color: '#8A919E',
+    marginTop: 48,
+    fontSize: 16,
+  },
+});
+
+export default TodoApp;

@@ -6,6 +6,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, ScrollView, StyleSheet } from 'react-native';
+import * as Option from './option';
 import TodoItem from './TodoItem';
 import type { Todo } from './types';
 
@@ -26,12 +27,17 @@ function DraggableTodoList({
   onDelete,
   onEdit,
 }: Props) {
-  const [dragStart, setDragStart] = useState<number | null>(null);
+  const [dragStart, setDragStart] = useState<Option.Option<number>>(Option.none);
   const [target, setTarget] = useState(0);
   const dragY = useRef(new Animated.Value(0)).current;
 
   // Latest values read inside the (memoized) responder closures.
-  const live = useRef({ count: todos.length, start: null as number | null, target: 0, onReorder });
+  const live = useRef({
+    count: todos.length,
+    start: Option.none as Option.Option<number>,
+    target: 0,
+    onReorder,
+  });
   live.current.count = todos.length;
   live.current.onReorder = onReorder;
 
@@ -45,9 +51,9 @@ function DraggableTodoList({
           onStartShouldSetPanResponder: () => true,
           onMoveShouldSetPanResponder: () => true,
           onPanResponderGrant: () => {
-            live.current.start = index;
+            live.current.start = Option.some(index);
             live.current.target = index;
-            setDragStart(index);
+            setDragStart(Option.some(index));
             setTarget(index);
             dragY.setValue(0);
           },
@@ -65,16 +71,22 @@ function DraggableTodoList({
           },
           onPanResponderRelease: () => {
             const { start, target: end, onReorder: reorder } = live.current;
-            if (start !== null && start !== end) {
-              reorder(start, end);
-            }
-            live.current.start = null;
-            setDragStart(null);
+            Option.fold(
+              start,
+              () => {},
+              from => {
+                if (from !== end) {
+                  reorder(from, end);
+                }
+              },
+            );
+            live.current.start = Option.none;
+            setDragStart(Option.none);
             dragY.setValue(0);
           },
           onPanResponderTerminate: () => {
-            live.current.start = null;
-            setDragStart(null);
+            live.current.start = Option.none;
+            setDragStart(Option.none);
             dragY.setValue(0);
           },
         }),
@@ -85,17 +97,18 @@ function DraggableTodoList({
 
   return (
     <ScrollView
-      scrollEnabled={dragStart === null}
+      scrollEnabled={Option.isNone(dragStart)}
       keyboardShouldPersistTaps="handled">
       {todos.map((todo, i) => {
-        const isDragged = dragStart === i;
+        const isDragged = Option.isSome(dragStart) && dragStart.value === i;
 
         // Non-dragged rows slide to open a gap at the drop target.
         let shift = 0;
-        if (dragStart !== null && !isDragged) {
-          if (target > dragStart && i > dragStart && i <= target) {
+        if (Option.isSome(dragStart) && !isDragged) {
+          const start = dragStart.value;
+          if (target > start && i > start && i <= target) {
             shift = -ROW_HEIGHT;
-          } else if (target < dragStart && i < dragStart && i >= target) {
+          } else if (target < start && i < start && i >= target) {
             shift = ROW_HEIGHT;
           }
         }

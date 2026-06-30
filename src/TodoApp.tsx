@@ -12,6 +12,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DraggableTodoList from './DraggableTodoList';
+import * as Option from './option';
+import { fold } from './result';
+import { validateTitle } from './validateTitle';
 import type { Todo } from './types';
 
 let nextId = 0;
@@ -21,18 +24,27 @@ function TodoApp() {
   const insets = useSafeAreaInsets();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [text, setText] = useState('');
+  const [error, setError] = useState<Option.Option<string>>(Option.none);
 
   const addTodo = useCallback(() => {
-    const title = text.trim();
-    if (!title) {
-      return;
-    }
-    setTodos(prev => [
-      { id: makeId(), title, completed: false, createdAt: Date.now() },
-      ...prev,
-    ]);
-    setText('');
+    fold(
+      validateTitle(text),
+      message => setError(Option.some(message)),
+      title => {
+        setTodos(prev => [
+          { id: makeId(), title, completed: false, createdAt: Date.now() },
+          ...prev,
+        ]);
+        setText('');
+        setError(Option.none);
+      },
+    );
   }, [text]);
+
+  const handleChangeText = useCallback((value: string) => {
+    setText(value);
+    setError(Option.none);
+  }, []);
 
   const toggleTodo = useCallback((id: string) => {
     setTodos(prev =>
@@ -80,9 +92,9 @@ function TodoApp() {
 
       <View style={styles.inputRow}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, Option.isSome(error) ? styles.inputError : null]}
           value={text}
-          onChangeText={setText}
+          onChangeText={handleChangeText}
           placeholder="What needs to be done?"
           placeholderTextColor="#999"
           returnKeyType="done"
@@ -96,6 +108,11 @@ function TodoApp() {
           <Text style={styles.addButtonText}>Create</Text>
         </TouchableOpacity>
       </View>
+      {Option.fold(
+        error,
+        () => null,
+        message => <Text style={styles.errorText}>{message}</Text>,
+      )}
 
       {todos.length === 0 ? (
         <Text style={styles.empty}>No todos yet. Add one above!</Text>
@@ -146,6 +163,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#0A0B0D',
     marginRight: 8,
+  },
+  inputError: {
+    borderColor: '#CF202F',
+  },
+  errorText: {
+    color: '#CF202F',
+    fontSize: 13,
+    paddingHorizontal: 16,
+    marginTop: -4,
+    marginBottom: 8,
   },
   addButton: {
     backgroundColor: '#0052FF',

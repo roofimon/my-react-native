@@ -11,6 +11,8 @@ import {
   View,
 } from 'react-native';
 import type { GestureResponderHandlers } from 'react-native';
+import { fold } from './result';
+import { validateTitle } from './validateTitle';
 import type { Todo } from './types';
 
 type Props = {
@@ -40,10 +42,12 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, dragHandleProps }: Props) 
   };
 
   const commitEdit = () => {
-    const title = draft.trim();
-    if (title) {
-      onEdit(todo.id, title);
-    }
+    // Invalid (empty/too long) edits are discarded, keeping the original title.
+    fold(
+      validateTitle(draft),
+      () => {},
+      title => onEdit(todo.id, title),
+    );
     setIsEditing(false);
   };
 
